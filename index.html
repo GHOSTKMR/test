@@ -584,14 +584,25 @@
     }
     .contact-dev-btn:hover { background: var(--ws-red); color: #fff; }
 
+    /* ============================================================
+       PROGRESSIER "POWERED BY" BADGE — REPOSITIONED
+       Move it to bottom-left so it never covers the Export/PDF
+       buttons in the footer (which are on the right).
+       ============================================================ */
     #progressier-button,
     .progressier-button,
     [id*="progressier"],
-    [class*="progressier"] {
+    [class*="progressier"],
+    #progressier-badge,
+    .progressier-badge,
+    a[href*="progressier.app"],
+    a[href*="progressier.com"],
+    div[style*="progressier"],
+    iframe[src*="progressier"] {
       position: fixed !important;
-      bottom: 90px !important;
-      right: 16px !important;
-      left: auto !important;
+      bottom: 12px !important;
+      left: 12px !important;
+      right: auto !important;
       top: auto !important;
       z-index: 9998 !important;
       transform: none !important;
@@ -610,12 +621,20 @@
       .camera-controls { padding: 12px; gap: 14px; }
       .camera-shutter { width: 60px; height: 60px; }
       .camera-btn { width: 44px; height: 44px; font-size: 1.1rem; }
+
       #progressier-button,
       .progressier-button,
       [id*="progressier"],
-      [class*="progressier"] {
-        bottom: 80px !important;
-        right: 10px !important;
+      [class*="progressier"],
+      #progressier-badge,
+      .progressier-badge,
+      a[href*="progressier.app"],
+      a[href*="progressier.com"],
+      div[style*="progressier"],
+      iframe[src*="progressier"] {
+        bottom: 70px !important;
+        left: 8px !important;
+        right: auto !important;
       }
     }
 
@@ -1102,6 +1121,48 @@ document.body.classList.add('protected');
 })();
 
 /* ============================================================
+   PROGRESSIER BADGE — FORCE REPOSITION AFTER IT LOADS
+   ============================================================ */
+(function repositionProgressier() {
+  function reposition() {
+    const selectors = [
+      '#progressier-button',
+      '.progressier-button',
+      '#progressier-badge',
+      '.progressier-badge',
+      'a[href*="progressier.app"]',
+      'a[href*="progressier.com"]',
+      '[id*="progressier"]',
+      '[class*="progressier"]'
+    ];
+    selectors.forEach(sel => {
+      document.querySelectorAll(sel).forEach(el => {
+        el.style.setProperty('position', 'fixed', 'important');
+        el.style.setProperty('bottom', '12px', 'important');
+        el.style.setProperty('left', '12px', 'important');
+        el.style.setProperty('right', 'auto', 'important');
+        el.style.setProperty('top', 'auto', 'important');
+        el.style.setProperty('z-index', '9998', 'important');
+        el.style.setProperty('transform', 'none', 'important');
+        el.style.setProperty('margin', '0', 'important');
+      });
+    });
+  }
+
+  // Run on load
+  reposition();
+  // Run again after Progressier script executes
+  setTimeout(reposition, 500);
+  setTimeout(reposition, 1500);
+  setTimeout(reposition, 3000);
+  // Watch for DOM changes (Progressier might inject late)
+  if (typeof MutationObserver !== 'undefined') {
+    const obs = new MutationObserver(() => reposition());
+    obs.observe(document.body, { childList: true, subtree: true });
+  }
+})();
+
+/* ============================================================
    PDF PASSWORD GATE
    ============================================================ */
 const PDF_PASSWORD = '000000';
@@ -1220,9 +1281,7 @@ let pinchStartZoom = 1.0;
 async function openCamera(target) {
   cameraTarget = target;
 
-  // Check secure context first
   if (!window.isSecureContext) {
-    // Try to still proceed but warn
     console.warn('Not a secure context. Camera may not work over HTTP.');
   }
 
@@ -1291,7 +1350,6 @@ async function startCamera() {
   const controls = document.getElementById('cameraControls');
   const shutterBtn = document.getElementById('shutterBtn');
 
-  // Make sure video is hidden and loader shown
   loader.style.display = 'flex';
   loaderText.textContent = currentLang === 'en' ? 'Starting camera...' : 'جارٍ تشغيل الكاميرا...';
   retryBtn.style.display = 'none';
@@ -1300,10 +1358,8 @@ async function startCamera() {
   controls.style.display = 'none';
   shutterBtn.disabled = true;
 
-  // Stop any previous stream
   stopCameraStream();
 
-  // Check API availability
   if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
     showCameraError(currentLang === 'en'
       ? 'Your browser does not support camera access (getUserMedia). Please use Chrome, Safari, or Firefox over HTTPS.'
@@ -1311,7 +1367,6 @@ async function startCamera() {
     return;
   }
 
-  // Check secure context
   if (window.location.protocol !== 'https:' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
     showCameraError(currentLang === 'en'
       ? 'Camera requires HTTPS. Please open this page via https:// (not http://).'
@@ -1328,15 +1383,10 @@ async function startCamera() {
     }
   }, 15000);
 
-  // Build constraint attempts in order of preference
   const constraintAttempts = [
-    // 1. Rear camera, high resolution
     { video: { facingMode: { exact: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false },
-    // 2. Rear camera, any resolution
     { video: { facingMode: { ideal: 'environment' } }, audio: false },
-    // 3. Any camera, high resolution
     { video: { width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false },
-    // 4. Any camera
     { video: true, audio: false }
   ];
 
@@ -1349,7 +1399,6 @@ async function startCamera() {
     } catch (err) {
       lastErr = err;
       console.warn('Camera attempt ' + (i + 1) + ' failed:', err.name, err.message);
-      // If permission was denied, no point trying more
       if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') break;
     }
   }
@@ -1366,25 +1415,15 @@ async function startCamera() {
         ? 'Camera permission was denied. Please allow camera access in your browser settings (tap the lock icon in the address bar → Permissions → Camera → Allow), then click Try Again.'
         : 'تم رفض إذن الكاميرا. يرجى السماح بالكاميرا من إعدادات المتصفح (اضغط على أيقونة القفل في شريط العنوان ← الأذونات ← الكاميرا ← السماح)، ثم اضغط على إعادة المحاولة.';
     } else if (errName === 'NotFoundError' || errName === 'DevicesNotFoundError') {
-      msg = currentLang === 'en'
-        ? 'No camera found on this device.'
-        : 'لا توجد كاميرا على هذا الجهاز.';
+      msg = currentLang === 'en' ? 'No camera found on this device.' : 'لا توجد كاميرا على هذا الجهاز.';
     } else if (errName === 'NotReadableError' || errName === 'TrackStartError') {
-      msg = currentLang === 'en'
-        ? 'Camera is in use by another app. Close other apps using the camera and try again.'
-        : 'الكاميرا قيد الاستخدام من تطبيق آخر. أغلق التطبيقات الأخرى التي تستخدم الكاميرا وحاول مرة أخرى.';
+      msg = currentLang === 'en' ? 'Camera is in use by another app. Close other apps using the camera and try again.' : 'الكاميرا قيد الاستخدام من تطبيق آخر. أغلق التطبيقات الأخرى التي تستخدم الكاميرا وحاول مرة أخرى.';
     } else if (errName === 'SecurityError') {
-      msg = currentLang === 'en'
-        ? 'Camera requires HTTPS. Open this page via https://'
-        : 'تتطلب الكاميرا اتصال HTTPS. افتح هذه الصفحة عبر https://';
+      msg = currentLang === 'en' ? 'Camera requires HTTPS. Open this page via https://' : 'تتطلب الكاميرا اتصال HTTPS. افتح هذه الصفحة عبر https://';
     } else if (errName === 'OverconstrainedError') {
-      msg = currentLang === 'en'
-        ? 'Camera does not support the requested settings. Try again.'
-        : 'الكاميرا لا تدعم الإعدادات المطلوبة. حاول مرة أخرى.';
+      msg = currentLang === 'en' ? 'Camera does not support the requested settings. Try again.' : 'الكاميرا لا تدعم الإعدادات المطلوبة. حاول مرة أخرى.';
     } else if (errName === 'AbortError') {
-      msg = currentLang === 'en'
-        ? 'Camera access was aborted. Try again.'
-        : 'تم إلغاء الوصول إلى الكاميرا. حاول مرة أخرى.';
+      msg = currentLang === 'en' ? 'Camera access was aborted. Try again.' : 'تم إلغاء الوصول إلى الكاميرا. حاول مرة أخرى.';
     } else if (errMsg) {
       msg = (currentLang === 'en' ? 'Camera error: ' : 'خطأ الكاميرا: ') + errMsg;
     }
@@ -1396,7 +1435,6 @@ async function startCamera() {
   clearTimeout(cameraTimeoutHandle);
   console.log('Camera stream acquired:', cameraStream.getVideoTracks()[0]?.label || 'unknown');
 
-  // Attach stream to video
   video.srcObject = cameraStream;
   video.setAttribute('playsinline', '');
   video.setAttribute('webkit-playsinline', '');
@@ -1407,11 +1445,9 @@ async function startCamera() {
     console.log('Video play() succeeded');
   } catch (playErr) {
     console.warn('video.play() failed:', playErr);
-    // Try again after a short delay
     setTimeout(() => { video.play().catch(() => {}); }, 300);
   }
 
-  // Detect native zoom capability
   videoTrack = cameraStream.getVideoTracks()[0];
   nativeZoomSupported = false;
   nativeZoomRange = { min: 1, max: 1 };
@@ -1437,7 +1473,6 @@ async function startCamera() {
     }
   }
 
-  // Show video once metadata is loaded
   const onReady = () => {
     console.log('Video ready. Dimensions:', video.videoWidth, 'x', video.videoHeight);
     video.style.display = 'block';
@@ -1452,7 +1487,6 @@ async function startCamera() {
     onReady();
   } else {
     video.addEventListener('loadedmetadata', onReady);
-    // Fallback: show controls after 2.5s even if metadata didn't fire
     setTimeout(() => {
       if (video.style.display === 'none' && cameraStream) {
         console.log('Fallback: showing video after timeout');
