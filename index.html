@@ -68,7 +68,6 @@
       position: relative;
     }
 
-    /* Protection: only block text selection, NOT scrolling */
     body.protected {
       -webkit-user-select: none;
       -moz-user-select: none;
@@ -123,6 +122,56 @@
       margin: 0;
       color: #d8e7e1;
       letter-spacing: 0.3px;
+    }
+
+    /* ===== AUDITOR PROFILE PICTURE IN HEADER ===== */
+    .ws-auditor-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.15);
+      border: 2px solid rgba(240,213,140,0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      cursor: pointer;
+      transition: 0.2s;
+      flex-shrink: 0;
+      position: relative;
+    }
+    .ws-auditor-avatar:hover { border-color: #f0d58c; transform: scale(1.05); }
+    .ws-auditor-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .ws-auditor-avatar i {
+      font-size: 1.3rem;
+      color: #f0d58c;
+    }
+    .ws-auditor-avatar::after {
+      content: '';
+      position: absolute;
+      bottom: -2px;
+      right: -2px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #f0d58c;
+      border: 2px solid var(--header-bg);
+    }
+
+    .ws-auditor-name {
+      font-size: 0.72rem;
+      color: #d8e7e1;
+      font-weight: 600;
+      max-width: 90px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: right;
     }
 
     .ws-clock {
@@ -544,7 +593,6 @@
     }
     .camera-zoom-wrap i:hover { opacity: 1; color: #f0d58c; }
 
-    /* Footer — sticky on desktop, static on mobile so it doesn't block scroll */
     .ws-footer {
       background: var(--card-bg);
       border-top: 1px solid var(--border-light);
@@ -598,28 +646,30 @@
     .contact-dev-btn:hover { background: var(--ws-red); color: #fff; }
 
     /* ============================================================
-       PROGRESSIER BADGE — AGGRESSIVE REPOSITION
+       PROGRESSIER — HIDDEN COMPLETELY
        ============================================================ */
     #progressier-button,
     .progressier-button,
-    [id*="progressier" i],
-    [class*="progressier" i],
     #progressier-badge,
     .progressier-badge,
     a[href*="progressier.app"],
     a[href*="progressier.com"],
-    div[style*="progressier"],
-    iframe[src*="progressier"],
+    [id*="progressier" i],
+    [class*="progressier" i],
     [data-progressier],
-    [data-progressier-button] {
-      position: fixed !important;
-      bottom: 12px !important;
-      left: 12px !important;
-      right: auto !important;
-      top: auto !important;
-      z-index: 9998 !important;
-      transform: none !important;
-      margin: 0 !important;
+    [data-progressier-button],
+    div[style*="progressier"],
+    iframe[src*="progressier"] {
+      display: none !important;
+      visibility: hidden !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+      width: 0 !important;
+      height: 0 !important;
+      overflow: hidden !important;
+      position: absolute !important;
+      left: -9999px !important;
+      top: -9999px !important;
     }
 
     @media (max-width: 768px) {
@@ -635,31 +685,16 @@
       .camera-shutter { width: 60px; height: 60px; }
       .camera-btn { width: 44px; height: 44px; font-size: 1.1rem; }
 
-      /* On mobile, footer is NOT fixed — it flows at the bottom so it never
-         blocks touch scrolling. The page can scroll normally. */
+      .ws-auditor-avatar { width: 38px; height: 38px; }
+      .ws-auditor-name { display: none; }
+
+      /* Footer is NOT fixed on mobile — flows at bottom so scroll works */
       .ws-footer.fixed-bottom {
         position: static !important;
         bottom: auto !important;
       }
       body {
         padding-bottom: 20px;
-      }
-
-      #progressier-button,
-      .progressier-button,
-      [id*="progressier" i],
-      [class*="progressier" i],
-      #progressier-badge,
-      .progressier-badge,
-      a[href*="progressier.app"],
-      a[href*="progressier.com"],
-      div[style*="progressier"],
-      iframe[src*="progressier"],
-      [data-progressier],
-      [data-progressier-button] {
-        bottom: 12px !important;
-        left: 8px !important;
-        right: auto !important;
       }
     }
 
@@ -698,6 +733,15 @@
       </div>
 
       <div class="d-flex align-items-center gap-2 flex-wrap">
+        <!-- AUDITOR PROFILE PICTURE (top corner) -->
+        <div class="d-flex align-items-center gap-2" id="auditorHeaderWrap" title="Click to change profile picture">
+          <span class="ws-auditor-name" id="headerAuditorName">Auditor</span>
+          <div class="ws-auditor-avatar" id="headerAuditorAvatar" onclick="document.getElementById('headerProfileFile').click()">
+            <i class="bi bi-person-fill"></i>
+          </div>
+          <input type="file" id="headerProfileFile" accept="image/*" hidden onchange="handleProfilePhoto(event)">
+        </div>
+
         <div class="ws-clock" id="digitalClock">
           <i class="bi bi-clock"></i>
           <span id="clockDisplay">--:--:--</span>
@@ -889,6 +933,30 @@
       <div class="col-md-6">
         <div class="card p-4">
           <h5 class="fw-bold" id="settingsTitle"><i class="bi bi-person-circle me-2" style="color:var(--ws-green);"></i>Profile & Roles</h5>
+
+          <!-- Auditor profile picture in Settings -->
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <div class="ws-auditor-avatar" style="width:72px; height:72px; border-color:var(--ws-green);" id="settingsAuditorAvatar" onclick="document.getElementById('settingsProfileFile').click()">
+              <i class="bi bi-person-fill" style="color:var(--ws-green);"></i>
+            </div>
+            <div class="flex-grow-1">
+              <div class="fw-bold" style="font-size:0.9rem;">Auditor Profile Picture</div>
+              <small class="text-muted" style="font-size:0.75rem;">Click the picture to upload or take a photo. Appears in the header and PDF report.</small>
+              <div class="d-flex gap-2 mt-2 flex-wrap">
+                <button class="btn btn-ws-mint btn-sm" onclick="document.getElementById('settingsProfileFile').click()">
+                  <i class="bi bi-upload"></i> Upload
+                </button>
+                <button class="btn btn-ws-mint btn-sm" onclick="openCamera('profile')">
+                  <i class="bi bi-camera"></i> Camera
+                </button>
+                <button class="btn btn-ws-danger btn-sm" onclick="clearProfilePhoto()" id="btnClearProfilePhoto">
+                  <i class="bi bi-trash"></i> Remove
+                </button>
+              </div>
+              <input type="file" id="settingsProfileFile" accept="image/*" hidden onchange="handleProfilePhoto(event)">
+            </div>
+          </div>
+
           <div class="mb-3">
             <label class="form-label" id="lblProfileName">Display Name</label>
             <input type="text" class="form-control" id="profileName" placeholder="Auditor name">
@@ -1099,7 +1167,7 @@ const CHECKLIST = [
   ]}
 ];
 
-let db = { audits: [], actions: [], profile: { name: '', role: 'Auditor' } };
+let db = { audits: [], actions: [], profile: { name: '', role: 'Auditor', photo: '' } };
 let currentOverallPhoto = '';
 let visitStartTime = null;
 let visitEndTime = null;
@@ -1108,7 +1176,6 @@ let additionalRowCounter = 0;
 
 /* ============================================================
    SECURITY & PROTECTION LAYER
-   — does NOT block scrolling
    ============================================================ */
 document.addEventListener('contextmenu', function(e) {
   e.preventDefault();
@@ -1147,34 +1214,24 @@ document.body.classList.add('protected');
 })();
 
 /* ============================================================
-   PROGRESSIER BADGE — AGGRESSIVE WATCHDOG
-   Scans DOM + shadow roots, force-moves any Progressier
-   element to bottom-left. Runs every 500ms.
+   PROGRESSIER — REMOVE FROM DOM COMPLETELY
    ============================================================ */
-(function progressierWatchdog() {
+(function progressierKiller() {
   const MATCHERS = [
-    '#progressier-button',
-    '.progressier-button',
-    '#progressier-badge',
-    '.progressier-badge',
-    'a[href*="progressier.app"]',
-    'a[href*="progressier.com"]',
-    '[id*="progressier" i]',
-    '[class*="progressier" i]',
-    '[data-progressier]',
-    '[data-progressier-button]',
-    'div[style*="progressier"]',
-    'iframe[src*="progressier"]'
+    '#progressier-button', '.progressier-button',
+    '#progressier-badge', '.progressier-badge',
+    'a[href*="progressier.app"]', 'a[href*="progressier.com"]',
+    '[id*="progressier" i]', '[class*="progressier" i]',
+    '[data-progressier]', '[data-progressier-button]',
+    'div[style*="progressier"]', 'iframe[src*="progressier"]'
   ];
 
-  function isProgressierElement(el) {
+  function isProgressier(el) {
     if (!el || el.nodeType !== 1) return false;
     try {
-      for (const sel of MATCHERS) {
-        if (el.matches && el.matches(sel)) return true;
-      }
+      for (const sel of MATCHERS) if (el.matches && el.matches(sel)) return true;
       const id = (el.id || '').toLowerCase();
-      const cls = (el.className && typeof el.className === 'string') ? el.className.toLowerCase() : '';
+      const cls = (typeof el.className === 'string' ? el.className : '').toLowerCase();
       if (id.includes('progressier') || cls.includes('progressier')) return true;
       if (el.tagName === 'A' && el.href && el.href.toLowerCase().includes('progressier')) return true;
       if (el.tagName === 'IFRAME' && el.src && el.src.toLowerCase().includes('progressier')) return true;
@@ -1182,53 +1239,37 @@ document.body.classList.add('protected');
     return false;
   }
 
-  function moveToBottomLeft(el) {
-    if (!el || !el.style) return;
-    el.style.setProperty('position', 'fixed', 'important');
-    el.style.setProperty('bottom', '12px', 'important');
-    el.style.setProperty('left', '12px', 'important');
-    el.style.setProperty('right', 'auto', 'important');
-    el.style.setProperty('top', 'auto', 'important');
-    el.style.setProperty('z-index', '9998', 'important');
-    el.style.setProperty('transform', 'none', 'important');
-    el.style.setProperty('margin', '0', 'important');
-  }
-
-  function scanRoot(root) {
+  function killIn(root) {
     if (!root) return;
-    // Scan regular DOM
     try {
       const all = root.querySelectorAll('*');
       for (const el of all) {
-        if (isProgressierElement(el)) moveToBottomLeft(el);
-      }
-    } catch (e) { /* ignore */ }
-    // Scan shadow roots
-    try {
-      const all = root.querySelectorAll('*');
-      for (const el of all) {
-        if (el.shadowRoot) {
-          scanRoot(el.shadowRoot);
+        if (isProgressier(el)) {
+          el.style.setProperty('display', 'none', 'important');
+          el.style.setProperty('visibility', 'hidden', 'important');
+          el.style.setProperty('opacity', '0', 'important');
+          el.style.setProperty('pointer-events', 'none', 'important');
+          try { el.remove(); } catch (e) { /* ignore */ }
         }
+        if (el.shadowRoot) killIn(el.shadowRoot);
       }
     } catch (e) { /* ignore */ }
   }
 
   function run() {
-    scanRoot(document);
-    // Also check direct body children (Progressier often injects directly)
+    killIn(document);
     try {
       for (const el of document.body.children) {
-        if (isProgressierElement(el)) moveToBottomLeft(el);
+        if (isProgressier(el)) {
+          el.style.setProperty('display', 'none', 'important');
+          try { el.remove(); } catch (e) { /* ignore */ }
+        }
       }
     } catch (e) { /* ignore */ }
   }
 
-  // Run immediately and on a 500ms interval
   run();
-  setInterval(run, 500);
-
-  // Also observe DOM changes
+  setInterval(run, 400);
   if (typeof MutationObserver !== 'undefined') {
     const obs = new MutationObserver(run);
     obs.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
@@ -1274,21 +1315,15 @@ function requestPdfExport(auditId) {
 
 function updateAttemptInfo() {
   const info = document.getElementById('attemptInfo');
-  if (pdfPasswordAttempts > 0) {
-    info.textContent = `Attempts: ${pdfPasswordAttempts} / 3`;
-  } else {
-    info.textContent = '';
-  }
+  if (pdfPasswordAttempts > 0) info.textContent = `Attempts: ${pdfPasswordAttempts} / 3`;
+  else info.textContent = '';
 }
 
 function verifyPdfPassword() {
   const entered = document.getElementById('pdfPassword').value.trim();
   const errEl = document.getElementById('passwordError');
 
-  if (!entered) {
-    errEl.textContent = 'Please enter the password.';
-    return;
-  }
+  if (!entered) { errEl.textContent = 'Please enter the password.'; return; }
 
   if (entered === PDF_PASSWORD) {
     pdfPasswordAttempts = 0;
@@ -1337,7 +1372,7 @@ function closePasswordModal(silent) {
 }
 
 /* ============================================================
-   CAMERA — REAL DEVICE CAMERA WITH ZOOM
+   CAMERA
    ============================================================ */
 let cameraStream = null;
 let currentFacingMode = 'environment';
@@ -1353,10 +1388,6 @@ let pinchStartZoom = 1.0;
 
 async function openCamera(target) {
   cameraTarget = target;
-
-  if (!window.isSecureContext) {
-    console.warn('Not a secure context. Camera may not work over HTTP.');
-  }
 
   const modalEl = document.getElementById('cameraModal');
   if (!cameraModalInstance) {
@@ -1389,17 +1420,13 @@ function applyZoom(value) {
   }
 
   const video = document.getElementById('cameraVideo');
-  if (video) {
-    video.style.transform = `scale(${currentZoom})`;
-  }
+  if (video) video.style.transform = `scale(${currentZoom})`;
 
   const zoomVal = document.getElementById('zoomValue');
   if (zoomVal) zoomVal.textContent = currentZoom.toFixed(1) + '×';
 
   const slider = document.getElementById('cameraZoom');
-  if (slider && Math.abs(parseFloat(slider.value) - currentZoom) > 0.01) {
-    slider.value = currentZoom;
-  }
+  if (slider && Math.abs(parseFloat(slider.value) - currentZoom) > 0.01) slider.value = currentZoom;
 
   const indicator = document.getElementById('zoomIndicator');
   if (indicator) {
@@ -1410,9 +1437,7 @@ function applyZoom(value) {
   }
 }
 
-function stepZoom(delta) {
-  applyZoom(currentZoom + delta);
-}
+function stepZoom(delta) { applyZoom(currentZoom + delta); }
 
 async function startCamera() {
   const video = document.getElementById('cameraVideo');
@@ -1630,7 +1655,9 @@ function capturePhoto() {
 }
 
 function applyCapturedPhoto(dataUrl) {
-  if (cameraTarget === 'overall') {
+  if (cameraTarget === 'profile') {
+    saveProfilePhoto(dataUrl);
+  } else if (cameraTarget === 'overall') {
     currentOverallPhoto = dataUrl;
     document.getElementById('overallPreview').innerHTML = `<img class="photo-thumb" src="${dataUrl}" alt="Overall evidence">`;
   } else if (cameraTarget && cameraTarget.startsWith('add')) {
@@ -1674,7 +1701,7 @@ document.getElementById('cameraModal').addEventListener('hidden.bs.modal', () =>
   stopCameraStream();
 });
 
-/* ===== Pinch-to-zoom on the video (mobile) ===== */
+/* ===== Pinch-to-zoom ===== */
 (function attachPinchZoom() {
   const video = document.getElementById('cameraVideo');
   if (!video) return;
@@ -1697,15 +1724,62 @@ document.getElementById('cameraModal').addEventListener('hidden.bs.modal', () =>
       e.preventDefault();
       const dist = getDistance(e.touches[0], e.touches[1]);
       const ratio = dist / pinchStartDistance;
-      const newZoom = pinchStartZoom * ratio;
-      applyZoom(newZoom);
+      applyZoom(pinchStartZoom * ratio);
     }
   }, { passive: false });
 
-  video.addEventListener('touchend', () => {
-    pinchStartDistance = 0;
-  }, { passive: true });
+  video.addEventListener('touchend', () => { pinchStartDistance = 0; }, { passive: true });
 })();
+
+/* ============================================================
+   PROFILE PHOTO
+   ============================================================ */
+async function handleProfilePhoto(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (file.size > 2 * 1024 * 1024) { alert('Please use a photo smaller than 2 MB.'); e.target.value = ''; return; }
+  const data = await readFileAsDataURL(file);
+  saveProfilePhoto(data);
+  e.target.value = '';
+}
+
+function saveProfilePhoto(dataUrl) {
+  db.profile.photo = dataUrl;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+  updateProfileUI();
+  alert(currentLang === 'en' ? 'Profile picture updated!' : 'تم تحديث الصورة الشخصية!');
+}
+
+function clearProfilePhoto() {
+  db.profile.photo = '';
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+  updateProfileUI();
+}
+
+function updateProfileUI() {
+  const headerAvatar = document.getElementById('headerAuditorAvatar');
+  const settingsAvatar = document.getElementById('settingsAuditorAvatar');
+  const headerName = document.getElementById('headerAuditorName');
+
+  const photo = db.profile.photo || '';
+  const name = db.profile.name || 'Auditor';
+
+  if (headerAvatar) {
+    if (photo) {
+      headerAvatar.innerHTML = `<img src="${photo}" alt="Auditor">`;
+    } else {
+      headerAvatar.innerHTML = `<i class="bi bi-person-fill"></i>`;
+    }
+  }
+  if (settingsAvatar) {
+    if (photo) {
+      settingsAvatar.innerHTML = `<img src="${photo}" alt="Auditor">`;
+    } else {
+      settingsAvatar.innerHTML = `<i class="bi bi-person-fill" style="color:var(--ws-green);"></i>`;
+    }
+  }
+  if (headerName) headerName.textContent = name;
+}
 
 /* ============================================================
    CLOCK
@@ -1731,7 +1805,8 @@ function loadData() {
       const parsed = JSON.parse(raw);
       db.audits = parsed.audits || [];
       db.actions = parsed.actions || [];
-      db.profile = parsed.profile || { name: '', role: 'Auditor' };
+      db.profile = parsed.profile || { name: '', role: 'Auditor', photo: '' };
+      if (!db.profile.photo) db.profile.photo = '';
     }
   } catch (e) { console.warn('Load error', e); }
 }
@@ -1801,7 +1876,8 @@ const i18n = {
     chooseFromFiles: "Choose from Files",
     viewDetails: "View Details", hideDetails: "Hide Details",
     additionalInfoLabel: "Additional Information",
-    additionalResult: "Result"
+    additionalResult: "Result",
+    auditorProfile: "Auditor"
   },
   ar: {
     headerSub: "فحص سلامة الغذاء والعمليات",
@@ -1860,7 +1936,8 @@ const i18n = {
     chooseFromFiles: "اختر من الملفات",
     viewDetails: "عرض التفاصيل", hideDetails: "إخفاء التفاصيل",
     additionalInfoLabel: "معلومات إضافية",
-    additionalResult: "النتيجة"
+    additionalResult: "النتيجة",
+    auditorProfile: "المقيّم"
   }
 };
 
@@ -1929,9 +2006,7 @@ function switchTab(tab) {
   if (tab === 'actions') renderActions();
   if (window.innerWidth < 768) {
     const menu = document.getElementById('mainMenu');
-    if (menu.classList.contains('show')) {
-      new bootstrap.Collapse(menu).hide();
-    }
+    if (menu.classList.contains('show')) new bootstrap.Collapse(menu).hide();
   }
 }
 
@@ -2023,9 +2098,7 @@ function updateScore() {
   }
   if (infoEl) infoEl.textContent = `${pass} ${t('pass')} · ${fail} ${t('fail')} · ${na} ${t('na')} · ${rows.length - answered} ${t('pending')}`;
   if (failSumEl) {
-    const failures = rows.filter(r => r.dataset.result === 'Fail').map(r => {
-      return currentLang === 'en' ? r.dataset.itemEn : r.dataset.itemAr;
-    });
+    const failures = rows.filter(r => r.dataset.result === 'Fail').map(r => currentLang === 'en' ? r.dataset.itemEn : r.dataset.itemAr);
     failSumEl.textContent = failures.length ? `${failures.length} ${t('failItems')}: ${failures.slice(0, 2).join('; ')}${failures.length > 2 ? '…' : ''}` : t('failSummary');
   }
 }
@@ -2084,9 +2157,7 @@ function finishVisit() {
   document.getElementById('finishVisitBtn').disabled = true;
 }
 
-function formatTime(d) {
-  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-}
+function formatTime(d) { return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
 
 function addAdditionalRow() {
   additionalRowCounter++;
@@ -2150,9 +2221,7 @@ function getAdditionalRows() {
     const details = detailsInput ? detailsInput.value.trim() : '';
     const result = el.dataset.result || '';
     const photo = previewDiv ? (previewDiv.dataset.data || '') : '';
-    if (title || details || result || photo) {
-      rows.push({ title, details, result, photo });
-    }
+    if (title || details || result || photo) rows.push({ title, details, result, photo });
   });
   return rows;
 }
@@ -2205,6 +2274,9 @@ async function saveAudit() {
     photo: currentOverallPhoto,
     checks, additionalRows,
     score, pass, fail, na, total: checks.length,
+    auditorName: db.profile.name || '',
+    auditorPhoto: db.profile.photo || '',
+    auditorRole: db.profile.role || 'Auditor',
     startTime: visitStartTime ? visitStartTime.toISOString() : '',
     endTime: visitEndTime ? visitEndTime.toISOString() : '',
     created: new Date().toISOString()
@@ -2256,9 +2328,7 @@ function resetAuditForm() {
 
 function renderRecords() {
   const q = (document.getElementById('recordSearch')?.value || '').toLowerCase();
-  const list = db.audits.filter(a =>
-    [a.storeName, a.location, a.manager, a.date].join(' ').toLowerCase().includes(q)
-  );
+  const list = db.audits.filter(a => [a.storeName, a.location, a.manager, a.date].join(' ').toLowerCase().includes(q));
   const el = document.getElementById('recordsList');
   if (!list.length) { el.innerHTML = `<div class="text-center text-muted py-4">${t('noAudits')}</div>`; return; }
   let html = `<div class="table-responsive"><table class="table table-hover align-middle"><thead><tr>
@@ -2284,25 +2354,18 @@ function renderRecords() {
         <td colspan="6" style="background:var(--ws-mint);">
           <strong style="color:var(--ws-green);">${t('additionalInfoLabel')}:</strong>
           <table class="table table-sm table-bordered mt-2 mb-0">
-            <thead><tr>
-              <th>${t('rowTitle')}</th>
-              <th>${t('rowDetails')}</th>
-              <th>${t('additionalResult')}</th>
-              <th>Photo</th>
-            </tr></thead>
-            <tbody>
-              ${a.additionalRows.map(r => {
-                const res = r.result || '';
-                const resBadge = res === 'Pass' ? 'badge-pass' : res === 'Fail' ? 'badge-fail' : res === 'N/A' ? 'badge-na' : 'badge-pending';
-                const resText = res === 'Pass' ? t('pass') : res === 'Fail' ? t('fail') : res === 'N/A' ? t('na') : t('pending');
-                return `<tr>
-                  <td>${escapeHtml(r.title || '—')}</td>
-                  <td>${escapeHtml(r.details || '—')}</td>
-                  <td><span class="badge-status ${resBadge}">${resText}</span></td>
-                  <td>${r.photo ? `<img class="photo-thumb" src="${r.photo}" alt="Additional evidence">` : '—'}</td>
-                </tr>`;
-              }).join('')}
-            </tbody>
+            <thead><tr><th>${t('rowTitle')}</th><th>${t('rowDetails')}</th><th>${t('additionalResult')}</th><th>Photo</th></tr></thead>
+            <tbody>${a.additionalRows.map(r => {
+              const res = r.result || '';
+              const resBadge = res === 'Pass' ? 'badge-pass' : res === 'Fail' ? 'badge-fail' : res === 'N/A' ? 'badge-na' : 'badge-pending';
+              const resText = res === 'Pass' ? t('pass') : res === 'Fail' ? t('fail') : res === 'N/A' ? t('na') : t('pending');
+              return `<tr>
+                <td>${escapeHtml(r.title || '—')}</td>
+                <td>${escapeHtml(r.details || '—')}</td>
+                <td><span class="badge-status ${resBadge}">${resText}</span></td>
+                <td>${r.photo ? `<img class="photo-thumb" src="${r.photo}" alt="Additional evidence">` : '—'}</td>
+              </tr>`;
+            }).join('')}</tbody>
           </table>
         </td>
       </tr>`;
@@ -2397,6 +2460,9 @@ function renderDashboard() {
   `).join('')}</tbody></table>` : `<div class="text-center text-muted py-3">${t('noRecent')}</div>`;
 }
 
+/* ============================================================
+   REPORT — now includes auditor profile picture
+   ============================================================ */
 function viewReport(id) {
   const a = db.audits.find(x => x.id === id);
   if (!a) return;
@@ -2404,11 +2470,13 @@ function viewReport(id) {
   const startTime = a.startTime ? new Date(a.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—';
   const endTime = a.endTime ? new Date(a.endTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—';
 
+  const auditorPhoto = a.auditorPhoto || db.profile.photo || '';
+  const auditorName = a.auditorName || db.profile.name || '—';
+  const auditorRole = a.auditorRole || db.profile.role || 'Auditor';
+
   const grouped = {};
   a.checks.forEach(c => {
-    const key = CHECKLIST.find(g =>
-      g.items.some(i => i.en === c.itemEn || i.ar === c.itemAr)
-    )?.[currentLang === 'en' ? 'groupEn' : 'groupAr'] || t('overall');
+    const key = CHECKLIST.find(g => g.items.some(i => i.en === c.itemEn || i.ar === c.itemAr))?.[currentLang === 'en' ? 'groupEn' : 'groupAr'] || t('overall');
     if (!grouped[key]) grouped[key] = [];
     grouped[key].push(c);
   });
@@ -2418,6 +2486,17 @@ function viewReport(id) {
       <h3 style="color:var(--ws-green); font-weight:800;">${t('reportTitle')}</h3>
       <p class="text-muted">${escapeHtml(a.storeName)} · ${escapeHtml(a.location)}</p>
     </div>
+
+    <!-- AUDITOR INFO BOX WITH PROFILE PICTURE -->
+    <div style="display:flex; align-items:center; gap:16px; padding:14px; background:var(--ws-mint); border-radius:12px; margin-bottom:16px; border:1px solid var(--ws-border);">
+      ${auditorPhoto ? `<img src="${auditorPhoto}" alt="Auditor" style="width:70px; height:70px; border-radius:50%; object-fit:cover; border:3px solid var(--ws-green); flex-shrink:0;">` : `<div style="width:70px; height:70px; border-radius:50%; background:var(--ws-green); color:#fff; display:flex; align-items:center; justify-content:center; font-size:1.8rem; flex-shrink:0;"><i class="bi bi-person-fill"></i></div>`}
+      <div>
+        <div style="font-size:0.75rem; color:var(--ws-muted); font-weight:600; text-transform:uppercase; letter-spacing:0.5px;">${t('auditor')}</div>
+        <div style="font-size:1.1rem; font-weight:800; color:var(--ws-green);">${escapeHtml(auditorName)}</div>
+        <div style="font-size:0.82rem; color:var(--ws-muted);">${escapeHtml(auditorRole)}</div>
+      </div>
+    </div>
+
     <table class="table table-bordered">
       <tr><th>${t('date')}</th><td>${escapeHtml(a.date)}</td><th>${t('shift')}</th><td>${escapeHtml(a.shift)}</td></tr>
       <tr><th>${t('startTime')}</th><td>${startTime}</td><th>${t('endTime')}</th><td>${endTime}</td></tr>
@@ -2430,12 +2509,7 @@ function viewReport(id) {
     ${(a.additionalRows && a.additionalRows.length) ? `
       <h5 style="color:var(--ws-green);">${t('additionalInfo')}</h5>
       <table class="table table-bordered">
-        <thead><tr>
-          <th>${t('rowTitle')}</th>
-          <th>${t('rowDetails')}</th>
-          <th>${t('additionalResult')}</th>
-          <th>Photo</th>
-        </tr></thead>
+        <thead><tr><th>${t('rowTitle')}</th><th>${t('rowDetails')}</th><th>${t('additionalResult')}</th><th>Photo</th></tr></thead>
         <tbody>${a.additionalRows.map(r => {
           const res = r.result || '';
           const resText = res === 'Pass' ? t('pass') : res === 'Fail' ? t('fail') : res === 'N/A' ? t('na') : t('pending');
@@ -2511,9 +2585,10 @@ function importData(e) {
 
 function clearAllData() {
   if (!confirm(t('confirmClearAll'))) return;
-  db = { audits: [], actions: [], profile: { name: '', role: 'Auditor' } };
+  db = { audits: [], actions: [], profile: { name: '', role: 'Auditor', photo: '' } };
   persist();
   resetAuditForm();
+  updateProfileUI();
 }
 
 function saveProfile() {
@@ -2521,6 +2596,7 @@ function saveProfile() {
   db.profile.role = document.getElementById('roleSelect').value;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
   document.getElementById('profileMsg').textContent = currentLang === 'en' ? 'Profile saved.' : 'تم حفظ الملف.';
+  updateProfileUI();
 }
 
 function renderAll() {
@@ -2547,6 +2623,7 @@ function init() {
   document.getElementById('roleSelect').value = db.profile.role || 'Auditor';
   applyLanguage();
   renderAll();
+  updateProfileUI();
 
   if ('serviceWorker' in navigator) {
     const swCode = `
