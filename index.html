@@ -1216,65 +1216,7 @@ document.body.classList.add('protected');
 /* ============================================================
    PROGRESSIER — REMOVE FROM DOM COMPLETELY
    ============================================================ */
-(function progressierKiller() {
-  const MATCHERS = [
-    '#progressier-button', '.progressier-button',
-    '#progressier-badge', '.progressier-badge',
-    'a[href*="progressier.app"]', 'a[href*="progressier.com"]',
-    '[id*="progressier" i]', '[class*="progressier" i]',
-    '[data-progressier]', '[data-progressier-button]',
-    'div[style*="progressier"]', 'iframe[src*="progressier"]'
-  ];
 
-  function isProgressier(el) {
-    if (!el || el.nodeType !== 1) return false;
-    try {
-      for (const sel of MATCHERS) if (el.matches && el.matches(sel)) return true;
-      const id = (el.id || '').toLowerCase();
-      const cls = (typeof el.className === 'string' ? el.className : '').toLowerCase();
-      if (id.includes('progressier') || cls.includes('progressier')) return true;
-      if (el.tagName === 'A' && el.href && el.href.toLowerCase().includes('progressier')) return true;
-      if (el.tagName === 'IFRAME' && el.src && el.src.toLowerCase().includes('progressier')) return true;
-    } catch (e) { /* ignore */ }
-    return false;
-  }
-
-  function killIn(root) {
-    if (!root) return;
-    try {
-      const all = root.querySelectorAll('*');
-      for (const el of all) {
-        if (isProgressier(el)) {
-          el.style.setProperty('display', 'none', 'important');
-          el.style.setProperty('visibility', 'hidden', 'important');
-          el.style.setProperty('opacity', '0', 'important');
-          el.style.setProperty('pointer-events', 'none', 'important');
-          try { el.remove(); } catch (e) { /* ignore */ }
-        }
-        if (el.shadowRoot) killIn(el.shadowRoot);
-      }
-    } catch (e) { /* ignore */ }
-  }
-
-  function run() {
-    killIn(document);
-    try {
-      for (const el of document.body.children) {
-        if (isProgressier(el)) {
-          el.style.setProperty('display', 'none', 'important');
-          try { el.remove(); } catch (e) { /* ignore */ }
-        }
-      }
-    } catch (e) { /* ignore */ }
-  }
-
-  run();
-  setInterval(run, 400);
-  if (typeof MutationObserver !== 'undefined') {
-    const obs = new MutationObserver(run);
-    obs.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
-  }
-})();
 
 /* ============================================================
    PDF PASSWORD GATE
@@ -2625,28 +2567,129 @@ function init() {
   renderAll();
   updateProfileUI();
 
-  if ('serviceWorker' in navigator) {
-    const swCode = `
-      self.addEventListener('install', e => e.waitUntil(self.skipWaiting()));
-      self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
-      self.addEventListener('fetch', e => {
-        e.respondWith(caches.open('ws-audit-v1').then(cache => {
-          return fetch(e.request).then(res => {
-            if (e.request.method === 'GET' && res.status === 200) {
-              cache.put(e.request, res.clone());
-            }
-            return res;
-          }).catch(() => cache.match(e.request));
-        }));
-      });
-    `;
-    const blob = new Blob([swCode], { type: 'application/javascript' });
-    const swUrl = URL.createObjectURL(blob);
-    navigator.serviceWorker.register(swUrl).catch(() => {});
-  }
+  
 }
 
 init();
+</script>
+<!-- WithStand fixes: paste this whole block just above </body> -->
+<style>
+  html { height:auto !important; overflow-y:auto !important; touch-action:auto !important; }
+  body { height:auto !important; min-height:100vh; overflow:visible !important; touch-action:auto !important; }
+  @media print {
+    body.has-report main > :not(#reportSection) { display:none !important; }
+    #reportSection img { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    #reportSection .card { break-inside:auto; }
+    #reportSection tr { break-inside:avoid; }
+  }
+</style>
+<script>
+(function () {
+  // Shrink photos so large phone pictures are accepted and fit in storage
+  function shrink(file, max) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * k);
+        c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL('image/jpeg', 0.65));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('bad image')); };
+      img.src = url;
+    });
+  }
+
+  async function use(file, target) {
+    if (!file) return;
+    try {
+      const data = await shrink(file, target === 'profile' ? 400 : 1000);
+      cameraTarget = target;
+      applyCapturedPhoto(data);
+      if (target === 'overall') currentOverallPhoto = data;
+    } catch (e) {
+      alert('Could not save this photo. Try another photo, or export a backup and free some space.');
+    }
+  }
+
+  // Open the phone's own camera app
+  window.openCamera = function (target) {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.setAttribute('capture', target === 'profile' ? 'user' : 'environment');
+    input.style.display = 'none';
+    input.onchange = () => { use(input.files[0], target); input.remove(); };
+    document.body.appendChild(input);
+    input.click();
+  };
+
+  const fromLibrary = (e, target) => { const f = e.target.files[0]; e.target.value = ''; use(f, target); };
+  window.handleOverallPhoto = e => fromLibrary(e, 'overall');
+  window.handleProfilePhoto = e => fromLibrary(e, 'profile');
+  window.handleCheckPhoto = (id, e) => fromLibrary(e, id);
+  window.handleAdditionalPhoto = (id, e) => fromLibrary(e, id);
+
+  // Warn if storage is full instead of failing silently
+  window.persist = function () {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); }
+    catch (e) {
+      loadData();
+      alert('Storage is full. Export a backup, delete old audits, then save again.');
+      throw e;
+    }
+    renderAll();
+  };
+
+  // Local date (the old code used UTC, wrong just after midnight in Qatar)
+  function setToday() {
+    const d = new Date();
+    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+    document.getElementById('auditDate').value = d.toISOString().slice(0, 10);
+  }
+  const oldReset = window.resetAuditForm;
+  window.resetAuditForm = function () { oldReset(); setToday(); };
+  setToday();
+
+  // Clear the form after saving without asking a second question
+  const oldSave = window.saveAudit;
+  window.saveAudit = async function () {
+    const ask = window.confirm;
+    window.confirm = m => m === t('confirmClear') ? true : ask.call(window, m);
+    try { await oldSave(); } finally { window.confirm = ask; }
+  };
+
+  // Keep answers, notes and photos when switching language
+  const oldLang = window.toggleLanguage;
+  window.toggleLanguage = function () {
+    const saved = [...document.querySelectorAll('.check-item')].map(r => ({
+      result: r.dataset.result,
+      note: document.getElementById(r.dataset.id + 'note').value,
+      photo: document.getElementById(r.dataset.id + 'preview').dataset.data
+    }));
+    oldLang();
+    document.querySelectorAll('.check-item').forEach((r, i) => {
+      const s = saved[i], id = r.dataset.id;
+      if (s.result) setResult(id, s.result, r.querySelectorAll('.choice-btn')[['Pass','Fail','N/A'].indexOf(s.result)]);
+      document.getElementById(id + 'note').value = s.note;
+      if (s.photo) { cameraTarget = id; applyCapturedPhoto(s.photo); }
+    });
+  };
+
+  // Print only the report, and hide it when changing tabs
+  const oldView = window.viewReport;
+  window.viewReport = function (id) { oldView(id); document.body.classList.add('has-report'); };
+  const oldTab = window.switchTab;
+  window.switchTab = function (tab) {
+    document.getElementById('reportSection').style.display = 'none';
+    document.body.classList.remove('has-report');
+    oldTab(tab);
+  };
+})();
 </script>
 </body>
 </html>
